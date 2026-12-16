@@ -23,7 +23,7 @@ pnpm encrypt-key  # Generate src/encrypted-key.json from an API key + password
 
 - React 19, TypeScript 5.7, Vite 6.0, pnpm
 - Tailwind CSS 4.0 with shadcn/ui components
-- Anthropic SDK (Claude Sonnet 4 for translations)
+- Anthropic SDK (Claude Opus 5.5 for translations)
 - Vitest + Testing Library for unit tests, Playwright for E2E
 - PWA with Workbox service worker caching
 

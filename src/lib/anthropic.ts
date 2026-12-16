@@ -72,10 +72,18 @@ export const translate = async (options: TranslateOptions): Promise<TranslationR
 
       const response = await client.beta.messages.parse({
         model: TRANSLATION_MODEL,
-        max_tokens: 4096,
+        // Opus 5.5 always thinks, and thinking tokens count against max_tokens
+        max_tokens: 16000,
         system: systemPrompt,
         messages: [{ role: "user", content: text }],
-        output_format: betaJSONSchemaOutputFormat<typeof TRANSLATION_SCHEMA>(TRANSLATION_SCHEMA),
+        output_config: {
+          // Translation is latency-sensitive; low effort keeps thinking short
+          effort: "low",
+          format: betaJSONSchemaOutputFormat<typeof TRANSLATION_SCHEMA>(TRANSLATION_SCHEMA),
+        },
+        // If a safety classifier declines, retry on a fallback model instead of failing
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
       })
 
       const parsed = response.parsed_output as ApiResponse | undefined
