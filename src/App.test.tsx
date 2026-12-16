@@ -113,7 +113,7 @@ describe("App", () => {
     await user.type(input, "hello")
 
     // Click the submit button
-    const submitButton = screen.getByRole("button", { name: "" })
+    const submitButton = screen.getByRole("button", { name: "Translate" })
     await user.click(submitButton)
 
     await waitFor(() => {

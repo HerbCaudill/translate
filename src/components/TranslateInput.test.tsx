@@ -31,7 +31,7 @@ describe("TranslateInput", () => {
 
   it("renders a submit button", () => {
     render(<TranslateInput value="" onChange={() => {}} onSubmit={() => {}} />)
-    expect(screen.getByRole("button")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Translate" })).toBeInTheDocument()
   })
 
   it("displays placeholder text", () => {
@@ -83,7 +83,7 @@ describe("TranslateInput", () => {
   it("can be disabled", () => {
     render(<TranslateInput value="" onChange={() => {}} onSubmit={() => {}} disabled />)
     expect(screen.getByRole("textbox")).toBeDisabled()
-    expect(screen.getByRole("button")).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Translate" })).toBeDisabled()
   })
 
   it("accepts custom placeholder", () => {
@@ -112,6 +112,21 @@ describe("TranslateInput", () => {
 
     await user.keyboard("{Escape}")
     expect(onEscape).toHaveBeenCalledTimes(1)
+  })
+
+  it("clears the input and refocuses it when the clear button is clicked", async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<TranslateInput value="Some text" onChange={onChange} onSubmit={() => {}} />)
+
+    await user.click(screen.getByRole("button", { name: "Clear" }))
+    expect(onChange).toHaveBeenCalledWith("")
+    expect(screen.getByRole("textbox")).toHaveFocus()
+  })
+
+  it("hides the clear button when the input is empty", () => {
+    render(<TranslateInput value="" onChange={() => {}} onSubmit={() => {}} />)
+    expect(screen.queryByRole("button", { name: "Clear" })).not.toBeInTheDocument()
   })
 
   it("does not crash when Escape is pressed without onEscape handler", async () => {
@@ -145,23 +160,23 @@ describe("TranslateInput", () => {
     const onSubmit = vi.fn()
     render(<TranslateInput value="Hello" onChange={() => {}} onSubmit={onSubmit} />)
 
-    await user.click(screen.getByRole("button"))
+    await user.click(screen.getByRole("button", { name: "Translate" }))
     expect(onSubmit).toHaveBeenCalledTimes(1)
   })
 
   it("disables submit button when value is empty", () => {
     render(<TranslateInput value="" onChange={() => {}} onSubmit={() => {}} />)
-    expect(screen.getByRole("button")).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Translate" })).toBeDisabled()
   })
 
   it("disables submit button when loading", () => {
     render(<TranslateInput value="Hello" onChange={() => {}} onSubmit={() => {}} loading />)
-    expect(screen.getByRole("button")).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Translate" })).toBeDisabled()
   })
 
   it("shows loading spinner in button when loading", () => {
     render(<TranslateInput value="Hello" onChange={() => {}} onSubmit={() => {}} loading />)
-    const button = screen.getByRole("button")
+    const button = screen.getByRole("button", { name: "Translate" })
     expect(button.querySelector("svg")).toBeInTheDocument()
   })
 
@@ -205,7 +220,7 @@ describe("TranslateInput", () => {
     render(<TranslateInput value="Hello" onChange={() => {}} onSubmit={onSubmit} />)
 
     // Submit the form by clicking the submit button
-    const button = screen.getByRole("button")
+    const button = screen.getByRole("button", { name: "Translate" })
     await user.click(button)
 
     expect(onSubmit).toHaveBeenCalledTimes(1)

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useMemo } from "react"
-import { IconArrowRight, IconLoader2, IconHistory } from "@tabler/icons-react"
+import { IconArrowRight, IconLoader2, IconHistory, IconX } from "@tabler/icons-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -76,6 +76,11 @@ export const TranslateInput = ({
     }
   }
 
+  const handleClear = () => {
+    onChange("")
+    inputRef.current?.focus()
+  }
+
   const handleSubmit = () => {
     if (value.trim()) {
       setShowSuggestions(false)
@@ -145,8 +150,25 @@ export const TranslateInput = ({
           disabled={disabled}
           autoFocus
           enterKeyHint="go"
-          className="border-white/20 bg-white font-mono text-base focus-visible:border-white/20 focus-visible:ring-0 md:text-sm"
+          className={cn(
+            "border-white/20 bg-white font-mono text-base focus-visible:border-white/20 focus-visible:ring-0 md:text-sm",
+            value && "pr-9",
+          )}
         />
+        {value && (
+          <button
+            type="button"
+            aria-label="Clear"
+            tabIndex={-1}
+            onClick={handleClear}
+            // Keep focus in the input so the keyboard stays open on mobile
+            onMouseDown={e => e.preventDefault()}
+            disabled={disabled}
+            className="absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+          >
+            <IconX className="size-4" />
+          </button>
+        )}
         {showSuggestions && (
           <ul
             ref={suggestionsRef}
@@ -174,6 +196,7 @@ export const TranslateInput = ({
       </div>
       <Button
         type="submit"
+        aria-label="Translate"
         disabled={disabled || !value.trim() || loading}
         size="icon"
         className={cn(
