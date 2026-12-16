@@ -262,6 +262,20 @@ describe("translate", () => {
     expect(result).toEqual({ success: false, error: "Invalid API key" })
   })
 
+  it("returns the API's own error message rather than the raw response body", async () => {
+    const message = "model: claude-x was not found."
+    const body = { type: "error", error: { type: "not_found_error", message } }
+    // The SDK is auto-mocked, so set the fields its constructor would have set
+    const error = Object.assign(
+      new Anthropic.APIError(404, body, `404 ${JSON.stringify(body)}`, {} as Headers),
+      { status: 404, error: body, message: `404 ${JSON.stringify(body)}` },
+    )
+    mockParse.mockRejectedValue(error)
+
+    const result = await translate({ apiKey: "test-key", text: "Hello", languages })
+    expect(result).toEqual({ success: false, error: message })
+  })
+
   it("returns translations in the order defined in settings, not API response order", async () => {
     // API returns French before Spanish (different from settings order)
     const parsedOutput = {

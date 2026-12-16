@@ -4,6 +4,7 @@ import { Language, LanguageTranslation } from "../types"
 import systemPromptRaw from "./system-prompt.md?raw"
 import { apiLogger } from "./logger"
 import { getRetryAfterMs } from "./getRetryAfterMs"
+import { getApiErrorMessage } from "./getApiErrorMessage"
 import { MAX_RETRIES, TRANSLATION_MODEL, INITIAL_RETRY_DELAY_MS } from "./constants"
 import type { ApiResponse, TranslationResult } from "@/types"
 import { TRANSLATION_SCHEMA } from "./response-schema"
@@ -156,7 +157,7 @@ export const translate = async (options: TranslateOptions): Promise<TranslationR
         apiLogger.error("messages.parse", error.message, {
           status: error.status,
         })
-        return { success: false, error: `API error: ${error.message}` }
+        return { success: false, error: getApiErrorMessage(error) }
       }
     }
   }

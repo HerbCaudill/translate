@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react"
-import { toast } from "sonner"
 import { useSettings } from "@/hooks/useSettings"
 import { useTranslation } from "@/hooks/useTranslation"
 import { useHistory } from "@/hooks/useHistory"
@@ -7,6 +6,7 @@ import { useInstallPrompt } from "@/hooks/useInstallPrompt"
 import { ApiKeyPrompt } from "@/components/ApiKeyPrompt"
 import { TranslateInput } from "@/components/TranslateInput"
 import { TranslationResults } from "@/components/TranslationResults"
+import { TranslationError } from "@/components/TranslationError"
 import { SettingsDialog } from "@/components/SettingsDialog"
 import { HistoryDialog } from "@/components/HistoryDialog"
 import { InstallPrompt } from "@/components/InstallPrompt"
@@ -109,23 +109,6 @@ export function App() {
     }
   }, [translationStatus, results, source, alternateSources, addEntry])
 
-  // Show toast on translation error
-  useEffect(() => {
-    if (translationError) {
-      toast.error("Translation failed", {
-        description: translationError,
-        action: {
-          label: "Retry",
-          onClick: () => {
-            if (translatedTextRef.current) {
-              translate(translatedTextRef.current)
-            }
-          },
-        },
-      })
-    }
-  }, [translationError, translate])
-
   const handleApiKeySubmit = async (apiKey: string) => {
     updateSettings({ apiKey })
   }
@@ -184,6 +167,10 @@ export function App() {
     // If no history entry selected, compare to what was last translated
     return trimmedInput !== translatedTextRef.current
   }, [inputText, translationStatus, selectedHistoryEntry])
+
+  // A failed translation replaces the results until the user picks something else to show
+  const showError =
+    translationStatus === "error" && translationError && !selectedHistoryEntry && !isTyping
 
   // Detect source language by finding which configured language is missing from results
   const sourceLanguage = useMemo(() => {
@@ -336,20 +323,24 @@ export function App() {
 
       {/* Content area - scrollable container for results */}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
-        {(inputText.trim() || displayResults.length > 0) && (
-          <TranslationResults
-            results={displayResults}
-            languages={settings.languages}
-            sourceLanguage={sourceLanguage}
-            alternateSources={displayAlternateSources}
-            selectedTab={selectedTab}
-            onTabChange={handleTabChange}
-            isLoading={translationStatus === "translating"}
-            isTyping={isTyping}
-            onRefresh={handleRefresh}
-            isRefreshing={translationStatus === "translating"}
-            onAlternateSourceSelect={handleAlternateSourceSelect}
-          />
+        {showError ? (
+          <TranslationError message={translationError} onRetry={handleRefresh} />
+        ) : (
+          (inputText.trim() || displayResults.length > 0) && (
+            <TranslationResults
+              results={displayResults}
+              languages={settings.languages}
+              sourceLanguage={sourceLanguage}
+              alternateSources={displayAlternateSources}
+              selectedTab={selectedTab}
+              onTabChange={handleTabChange}
+              isLoading={translationStatus === "translating"}
+              isTyping={isTyping}
+              onRefresh={handleRefresh}
+              isRefreshing={translationStatus === "translating"}
+              onAlternateSourceSelect={handleAlternateSourceSelect}
+            />
+          )
         )}
       </div>
     </div>

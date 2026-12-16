@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { toast } from "sonner"
 import { App } from "./App"
 import { STORAGE_KEYS } from "@/lib/storage"
 import * as anthropic from "@/lib/anthropic"
@@ -17,12 +16,6 @@ vi.mock("@/lib/crypto", () => ({
 
 vi.mock("@/lib/anthropic", () => ({
   translate: vi.fn(),
-}))
-
-vi.mock("sonner", () => ({
-  toast: {
-    error: vi.fn(),
-  },
 }))
 
 describe("App", () => {
@@ -209,13 +202,10 @@ describe("App history saving", () => {
   })
 })
 
-describe("App error toasts", () => {
+describe("App translation errors", () => {
   beforeEach(() => {
     localStorage.clear()
     vi.clearAllMocks()
-  })
-
-  it("shows toast when translation fails", async () => {
     localStorage.setItem(
       STORAGE_KEYS.SETTINGS,
       JSON.stringify({
@@ -223,29 +213,34 @@ describe("App error toasts", () => {
         languages: [{ code: "es", name: "Spanish" }],
       }),
     )
-
     vi.mocked(anthropic.translate).mockResolvedValue({
       success: false,
       error: "API rate limit exceeded",
     })
+  })
 
+  it("shows the error in place of the translations", async () => {
     const user = userEvent.setup()
     render(<App />)
 
-    const input = screen.getByPlaceholderText(/enter text to translate/i)
-    await user.type(input, "hello{Enter}")
+    await user.type(screen.getByPlaceholderText(/enter text to translate/i), "hello{Enter}")
 
-    await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith(
-        "Translation failed",
-        expect.objectContaining({
-          description: "API rate limit exceeded",
-          action: expect.objectContaining({
-            label: "Retry",
-          }),
-        }),
-      )
-    })
+    const alert = await screen.findByRole("alert")
+    expect(alert).toHaveTextContent("Translation failed")
+    expect(alert).toHaveTextContent("API rate limit exceeded")
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument()
+  })
+
+  it("retries the same text from the error", async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.type(screen.getByPlaceholderText(/enter text to translate/i), "hello{Enter}")
+    await screen.findByRole("alert")
+
+    await user.click(screen.getByRole("button", { name: "Retry" }))
+    expect(anthropic.translate).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(anthropic.translate).mock.calls[1][0]).toMatchObject({ text: "hello" })
   })
 })
 
